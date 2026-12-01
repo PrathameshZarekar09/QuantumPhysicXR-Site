@@ -213,6 +213,84 @@
       font-family: 'JetBrains Mono', monospace;
       color: var(--cyan);
     }
+
+    .badge {
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .badge:active {
+      transform: scale(0.96);
+    }
+
+    body.quantum-entangled .card {
+      border-color: rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.18), 0 0 60px rgba(168, 85, 247, 0.14);
+    }
+
+    .egg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(5, 8, 20, 0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    .egg-overlay.open {
+      display: grid;
+      animation: eggFade 0.22s ease;
+    }
+
+    @keyframes eggFade {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .egg-modal {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 22px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+
+    .egg-emoji {
+      font-size: 3rem;
+      margin-bottom: 10px;
+    }
+
+    .egg-state {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .egg-modal h3 {
+      font-size: 1.45rem;
+      margin-bottom: 10px;
+    }
+
+    .egg-modal p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.55;
+      margin-bottom: 20px;
+    }
+
+    .egg-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -272,5 +350,104 @@
       Tip: WebXR requires <code>HTTPS</code> in production (automatically provided by Vercel, Netlify, Cloudflare Pages, or GitHub Pages).
     </footer>
   </div>
+
+  <div id="egg-overlay" class="egg-overlay" role="dialog" aria-modal="true" aria-labelledby="egg-title">
+    <div class="egg-modal">
+      <div id="egg-emoji" class="egg-emoji">🐈</div>
+      <div id="egg-state" class="egg-state">|ψ⟩ = (|Alive⟩ + |Ghost⟩) / √2</div>
+      <h3 id="egg-title">Quantum Easter Egg Unlocked!</h3>
+      <p id="egg-desc">Wavefunction collapsed! You found the hidden quantum state.</p>
+      <div class="egg-actions">
+        <button id="egg-reroll" class="btn" type="button" style="border:none;cursor:pointer;">⚛️ Collapse Again</button>
+        <button id="egg-close" class="btn-secondary" type="button" style="cursor:pointer;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const badge = document.querySelector('.badge');
+      const overlay = document.getElementById('egg-overlay');
+      const emojiEl = document.getElementById('egg-emoji');
+      const stateEl = document.getElementById('egg-state');
+      const titleEl = document.getElementById('egg-title');
+      const descEl = document.getElementById('egg-desc');
+      const rerollBtn = document.getElementById('egg-reroll');
+      const closeBtn = document.getElementById('egg-close');
+
+      let clicks = 0;
+      let clickTimer = null;
+      let keyBuffer = '';
+
+      function playQuantumChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.06, ctx.currentTime + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.06 + 0.45);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.06);
+            osc.stop(ctx.currentTime + i * 0.06 + 0.5);
+          });
+        } catch (_) {}
+      }
+
+      function collapseState() {
+        const alive = Math.random() >= 0.5;
+        if (alive) {
+          emojiEl.textContent = '🐈✨';
+          stateEl.textContent = 'COLLAPSED STATE: |Alive⟩ (P = 50%)';
+          titleEl.textContent = "Schrödinger's Cat is Alive & Purring!";
+          descEl.textContent = '"Not only is the Universe stranger than we think, it is stranger than we can think." — Werner Heisenberg';
+        } else {
+          emojiEl.textContent = '👻⚛️';
+          stateEl.textContent = 'COLLAPSED STATE: |Quantum Ghost⟩ (P = 50%)';
+          titleEl.textContent = 'Entered Quantum Superposition!';
+          descEl.textContent = '"If you think you understand quantum mechanics, you don\'t understand quantum mechanics." — Richard Feynman';
+        }
+        playQuantumChime();
+      }
+
+      function openEgg() {
+        document.body.classList.add('quantum-entangled');
+        collapseState();
+        overlay.classList.add('open');
+      }
+
+      badge.addEventListener('click', () => {
+        clicks++;
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => { clicks = 0; }, 2500);
+        if (clicks >= 5) {
+          clicks = 0;
+          openEgg();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.classList.contains('open')) {
+          overlay.classList.remove('open');
+          return;
+        }
+        if (e.key.length === 1) {
+          keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-7);
+          if (keyBuffer === 'quantum') {
+            keyBuffer = '';
+            openEgg();
+          }
+        }
+      });
+
+      rerollBtn.addEventListener('click', collapseState);
+      closeBtn.addEventListener('click', () => overlay.classList.remove('open'));
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    })();
+  </script>
 </body>
 </html>
