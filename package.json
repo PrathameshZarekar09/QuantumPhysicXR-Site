@@ -1,0 +1,9 @@
+{
+  "name": "quantumphysicxr-site",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve . -l 8080",
+    "start": "npx serve . -l 8080"
+  }
+}

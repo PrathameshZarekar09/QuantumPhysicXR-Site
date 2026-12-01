@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Interactive DNA Double Helix Model - Cosmic Zoom</title>
+  <link rel="stylesheet" href="DNA Model/style.css">
+  <!-- Load local Three.js with CDN fallback -->
+  <script src="DNA Model/libs/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="DNA Model/libs/OrbitControls.js"></script>
+  <script>
+    if (typeof THREE !== 'undefined' && !THREE.OrbitControls) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Header / Title Bar -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24" class="dna-icon" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M2 15c6.667-6 13.333 0 20-6M2 9c6.667 6 13.333 0 20 6M9 6v12M15 6v12M5 10.5v3M19 10.5v3"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="app-title">DNA Double Helix <span>3D Molecular Model</span></h1>
+        <p class="app-subtitle">Antiparallel Sugar-Phosphate Backbones & Complementary Base Pairs</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <a href="./index.html" class="icon-btn" title="Back to Cosmic Zoom" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:600;padding:6px 14px;width:auto;border-radius:20px;background:rgba(0,210,211,0.12);border:1px solid rgba(0,210,211,0.4);color:#00d2d3;">
+        <span>🌌</span>
+        <span>Cosmic Zoom</span>
+      </a>
+      <button id="btn-fullscreen" class="icon-btn" title="Toggle Fullscreen">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+      <button id="btn-info" class="icon-btn" title="Molecular Structure Guide">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Control Panel (Glassmorphism HUD) -->
+  <aside class="control-panel" id="control-panel">
+    <div class="panel-header">
+      <h2>Interactive Controls</h2>
+      <button id="btn-collapse-panel" class="toggle-collapse-btn" title="Collapse Panel">▲</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- 1. Visualization Style Toggle -->
+      <section class="control-group">
+        <label class="control-label">
+          <span class="label-title">Visualization Style</span>
+          <span class="badge" id="style-badge">Detailed</span>
+        </label>
+        <p class="control-desc">
+          Switch between molecular base-pair study and the simplified continuous backbone geometry.
+        </p>
+        <div class="style-toggle-container">
+          <button id="btn-style-detailed" class="style-toggle-btn active" data-style="detailed">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+              <circle cx="8" cy="12" r="2" fill="currentColor"/>
+              <circle cx="16" cy="12" r="2" fill="currentColor"/>
+            </svg>
+            <span>Detailed Base-Pair</span>
+          </button>
+          <button id="btn-style-simplified" class="style-toggle-btn" data-style="simplified">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+              <path d="M4 19C8 17 8 7 12 7s4 10 8 8"/>
+              <path d="M4 5C8 7 8 17 12 17s4-10 8-8"/>
+            </svg>
+            <span>Simplified Strand</span>
+          </button>
+        </div>
+        <div class="style-mode-info" id="style-mode-info">
+          <span class="info-dot"></span>
+          <span id="style-mode-text">Showing individual chemical bonds, hydrogen bridges, and color-coded rungs.</span>
+        </div>
+      </section>
+
+      <!-- 2. Rotation Speed Control -->
+      <section class="control-group">
+        <div class="control-label">
+          <span class="label-title">Rotation Speed</span>
+          <span class="value-display" id="speed-display">1.0×</span>
+        </div>
+        <p class="control-desc">
+          Adjusts rotation around the vertical axis. Slow down or pause to inspect connections; speed up to view continuous symmetry.
+        </p>
+        <div class="slider-with-buttons">
+          <button id="btn-pause" class="icon-action-btn" title="Pause / Resume Rotation (Spacebar)">
+            <svg id="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16"/>
+              <rect x="14" y="4" width="4" height="16"/>
+            </svg>
+            <svg id="icon-play" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </button>
+          <input type="range" id="slider-speed" min="0" max="3" step="0.1" value="1.0" class="custom-slider">
+          <button id="btn-reverse" class="icon-action-btn" title="Reverse Rotation Direction">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+          </button>
+        </div>
+        <div class="speed-presets">
+          <button class="preset-pill" data-speed="0">Pause (0×)</button>
+          <button class="preset-pill" data-speed="0.3">Slow (0.3×)</button>
+          <button class="preset-pill active" data-speed="1.0">Normal (1.0×)</button>
+          <button class="preset-pill" data-speed="2.2">Fast (2.2×)</button>
+        </div>
+      </section>
+
+      <!-- 3. Helical Turns Control -->
+      <section class="control-group">
+        <div class="control-label">
+          <span class="label-title">Helical Turns</span>
+          <span class="value-display" id="turns-display">2.5 turns</span>
+        </div>
+        <p class="control-desc">
+          Changes complete 360° twists in the frame. Higher values compress to show longer segments; lower values stretch to inspect rungs closely.
+        </p>
+        <input type="range" id="slider-turns" min="1.0" max="5.0" step="0.25" value="2.5" class="custom-slider">
+        <div class="turns-scale-labels">
+          <span>1.0 (Stretched)</span>
+          <span>2.5 (Standard)</span>
+          <span>5.0 (Compressed)</span>
+        </div>
+      </section>
+
+      <!-- Camera Perspective Presets -->
+      <section class="control-group">
+        <label class="control-label">
+          <span class="label-title">Camera Perspectives</span>
+        </label>
+        <div class="preset-buttons-grid">
+          <button id="cam-isometric" class="preset-btn active">Isometric</button>
+          <button id="cam-side" class="preset-btn">Side Profile</button>
+          <button id="cam-axial" class="preset-btn" title="Look down central helical axis">Axial (End-On)</button>
+          <button id="cam-reset" class="preset-btn">Reset View</button>
+        </div>
+      </section>
+
+      <!-- Antiparallel & Features Toggles -->
+      <section class="control-group toggles-group">
+        <label class="control-label">
+          <span class="label-title">Display Options</span>
+        </label>
+        <label class="toggle-checkbox">
+          <input type="checkbox" id="chk-antiparallel" checked>
+          <span class="check-box-custom"></span>
+          <span>Antiparallel 5' → 3' Direction Markers</span>
+        </label>
+        <label class="toggle-checkbox">
+          <input type="checkbox" id="chk-hbonds" checked>
+          <span class="check-box-custom"></span>
+          <span>Hydrogen Bonds (Detailed View)</span>
+        </label>
+        <label class="toggle-checkbox">
+          <input type="checkbox" id="chk-labels" checked>
+          <span class="check-box-custom"></span>
+          <span>Base-Pair Letter Labels (A, T, C, G)</span>
+        </label>
+        <label class="toggle-checkbox">
+          <input type="checkbox" id="chk-grooves" checked>
+          <span class="check-box-custom"></span>
+          <span>Major & Minor Groove Symmetry</span>
+        </label>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Interactive Chemical Base Legend (Bottom Left) -->
+  <aside class="base-legend" id="base-legend">
+    <div class="legend-header">
+      <span class="legend-title">Complementary Base Pairs</span>
+      <span class="legend-hint">Click base to filter</span>
+    </div>
+    <div class="legend-pairs">
+      <div class="pair-card" id="pair-at">
+        <div class="pair-rule">A = T (2 Hydrogen Bonds)</div>
+        <div class="pair-bases">
+          <button class="base-chip base-a" data-base="A" title="Adenine: Purine with 2 H-Bonds to Thymine">
+            <span class="color-dot" style="background:#FF4757;"></span>
+            <strong>A</strong> Adenine
+          </button>
+          <span class="bond-indicator">══</span>
+          <button class="base-chip base-t" data-base="T" title="Thymine: Pyrimidine with 2 H-Bonds to Adenine">
+            <span class="color-dot" style="background:#FFA502;"></span>
+            <strong>T</strong> Thymine
+          </button>
+        </div>
+      </div>
+      <div class="pair-card" id="pair-cg">
+        <div class="pair-rule">C ≡ G (3 Hydrogen Bonds)</div>
+        <div class="pair-bases">
+          <button class="base-chip base-c" data-base="C" title="Cytosine: Pyrimidine with 3 H-Bonds to Guanine">
+            <span class="color-dot" style="background:#00D2D3;"></span>
+            <strong>C</strong> Cytosine
+          </button>
+          <span class="bond-indicator">≡</span>
+          <button class="base-chip base-g" data-base="G" title="Guanine: Purine with 3 H-Bonds to Cytosine">
+            <span class="color-dot" style="background:#2ED573;"></span>
+            <strong>G</strong> Guanine
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="backbone-legend-row">
+      <div class="legend-backbone-item">
+        <span class="backbone-color-bar strand-1-color"></span>
+        <span>Strand 1: <strong>5' → 3'</strong></span>
+      </div>
+      <div class="legend-backbone-item">
+        <span class="backbone-color-bar strand-2-color"></span>
+        <span>Strand 2: <strong>3' → 5'</strong> (Antiparallel)</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Real-Time Metrics & Inspector Overlay (Top Right / Floating) -->
+  <div class="metrics-overlay" id="metrics-overlay">
+    <div class="metric-item">
+      <span class="metric-label">Base Pairs</span>
+      <span class="metric-val" id="metric-bp-count">26</span>
+    </div>
+    <div class="metric-divider"></div>
+    <div class="metric-item">
+      <span class="metric-label">Helix Pitch</span>
+      <span class="metric-val" id="metric-pitch">3.4 nm/turn</span>
+    </div>
+    <div class="metric-divider"></div>
+    <div class="metric-item">
+      <span class="metric-label">Helix Diameter</span>
+      <span class="metric-val">2.0 nm (20 Å)</span>
+    </div>
+    <div class="metric-divider"></div>
+    <div class="metric-item">
+      <span class="metric-label">Twist / BP</span>
+      <span class="metric-val">~34.3°</span>
+    </div>
+  </div>
+
+  <!-- Inspection Tooltip / Card (Follows cursor or floats when rung hovered/clicked) -->
+  <div class="inspector-card hidden" id="inspector-card">
+    <div class="inspector-header">
+      <span class="inspector-badge" id="insp-index">Rung #12</span>
+      <button class="inspector-close" id="btn-close-inspector">&times;</button>
+    </div>
+    <div class="inspector-pair-name" id="insp-pair-name">Adenine (A) = Thymine (T)</div>
+    <div class="inspector-details">
+      <div class="insp-row">
+        <span>Strand 1 (5'→3'):</span>
+        <strong id="insp-base-left" class="color-a">Adenine (A) [Purine]</strong>
+      </div>
+      <div class="insp-row">
+        <span>Strand 2 (3'→5'):</span>
+        <strong id="insp-base-right" class="color-t">Thymine (T) [Pyrimidine]</strong>
+      </div>
+      <div class="insp-row">
+        <span>Hydrogen Bonds:</span>
+        <strong id="insp-hbonds">2 Chemical Bonds (N-H...O, N-H...N)</strong>
+      </div>
+      <div class="insp-row">
+        <span>Axial Angle:</span>
+        <strong id="insp-angle">172.5°</strong>
+      </div>
+    </div>
+    <div class="inspector-hint">Drag mouse to orbit • Scroll to zoom in/out</div>
+  </div>
+
+  <!-- Instruction Quick Hint (Bottom Center) -->
+  <div class="instruction-hint">
+    <span>💡 Left-click & drag to <strong>rotate 3D</strong> • Right-click to <strong>pan</strong> • Scroll to <strong>zoom</strong> • Hover/click rungs to <strong>inspect</strong></span>
+  </div>
+
+  <!-- Molecular Structure Modal Guide -->
+  <div class="modal-backdrop hidden" id="info-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2>Molecular Structure of the DNA Double Helix</h2>
+        <button class="modal-close-btn" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-content">
+        <h3>Visual Components</h3>
+        <div class="info-section">
+          <h4>1. Sugar-Phosphate Backbones</h4>
+          <p>
+            Two continuous ribbons form the outer helical frame. Composed of alternating deoxyribose sugar rings and phosphate groups linked by phosphodiester bonds.
+            Crucially, the two strands run in opposite directions (<strong>antiparallel</strong>: 5'-to-3' and 3'-to-5'), allowing complementary base rungs to form stable hydrogen bonds in the center.
+          </p>
+        </div>
+        <div class="info-section">
+          <h4>2. Base-Pair Rungs</h4>
+          <p>
+            Horizontal rungs span between the two strands like steps on a spiral ladder. Four nitrogenous bases pair according to strict Watson-Crick pairing rules:
+          </p>
+          <ul>
+            <li><strong style="color:#FF4757;">Adenine (A)</strong> pairs strictly with <strong style="color:#FFA502;">Thymine (T)</strong> via <strong>2 hydrogen bonds</strong>.</li>
+            <li><strong style="color:#00D2D3;">Cytosine (C)</strong> pairs strictly with <strong style="color:#2ED573;">Guanine (G)</strong> via <strong>3 hydrogen bonds</strong> (conferring greater thermal stability).</li>
+          </ul>
+        </div>
+        <h3>Interactive Controls</h3>
+        <div class="info-section">
+          <h4>• Rotation Speed</h4>
+          <p>
+            Adjusts how fast the DNA strand spins around its central vertical axis. Slowing it down or pausing allows you to closely inspect specific base-pair connections, while speeding it up highlights the continuous, symmetrical twist of the helix.
+          </p>
+        </div>
+        <div class="info-section">
+          <h4>• Helical Turns</h4>
+          <p>
+            Changes the number of complete 360-degree twists visible within the viewing frame. Increasing the turns compresses the helix to show a longer segment of DNA at once, while decreasing them zooms in on a shorter, more stretched-out section of the ladder.
+          </p>
+        </div>
+        <div class="info-section">
+          <h4>• Visualization Style</h4>
+          <p>
+            Switches between a <strong>detailed base-pair view</strong> (displaying individual chemical bonds and color-coded base rungs for molecular study) and a <strong>simplified strand view</strong> (hiding inner rungs to highlight the overall geometric spiral of the outer backbones).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="DNA Model/dna-model.js"></script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantumPhysicXR — Interactive WebXR Physics Suite</title>
+  <meta name="description" content="Explore Cosmic Zoom, Young's Double-Slit Experiment, and Schrödinger's Cat in interactive 3D and WebXR." />
+  <meta name="theme-color" content="#050814" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚛️</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050814;
+      --surface: rgba(15, 23, 42, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #a855f7;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(34, 211, 238, 0.12), transparent 60%),
+        radial-gradient(800px 500px at 85% 20%, rgba(168, 85, 247, 0.14), transparent 60%),
+        radial-gradient(700px 450px at 50% 95%, rgba(245, 158, 11, 0.08), transparent 60%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 64px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(34, 211, 238, 0.08);
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.5vw, 3.3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 48%, #d8b4fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      max-width: 660px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(16px);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .card.purple .card-tag { color: var(--purple); }
+    .card.amber .card-tag { color: var(--amber); }
+
+    .card h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      margin-bottom: 22px;
+      flex: 1;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      color: #041019;
+      background: linear-gradient(135deg, #22d3ee, #38bdf8);
+      transition: filter 0.18s ease, transform 0.18s ease;
+    }
+
+    .card.purple .btn {
+      color: #ffffff;
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+    }
+
+    .card.amber .btn {
+      color: #160c02;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    footer {
+      margin-top: 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer code {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">⚛️ WebXR &bull; Three.js &bull; Meta Quest 3 &amp; Desktop</div>
+      <h1>QuantumPhysicXR Suite</h1>
+      <p class="subtitle">
+        Three interactive 3D &amp; WebXR physics experiences unified under a single portal.
+        Launch any simulation below on desktop or in VR with hand tracking.
+      </p>
+    </header>
+
+    <main class="grid">
+      <article class="card">
+        <div class="card-icon">🌌</div>
+        <div class="card-tag">Scale Journey &bull; 9 Stages</div>
+        <h2>Cosmic Zoom</h2>
+        <p>
+          Travel seamlessly from the observable universe down through galaxies, Earth, human biology,
+          cells, DNA, atoms, and the quantum quark scale.
+        </p>
+        <div class="actions">
+          <a class="btn" href="./cosmic-zoom/">Launch Cosmic Zoom &rarr;</a>
+          <a class="btn-secondary" href="./cosmic-zoom/dna.html">🧬 3D DNA Lab</a>
+        </div>
+      </article>
+
+      <article class="card purple">
+        <div class="card-icon">🌊</div>
+        <div class="card-tag">Wave-Particle Duality</div>
+        <h2>Quantum XR — Double Slit</h2>
+        <p>
+          Explore Young's Double-Slit Experiment in 3D/WebXR with live wave interference,
+          observer wavefunction collapse, and interactive quantum theory modules.
+        </p>
+        <div class="actions">
+          <a class="btn" href="./quantum-xr/">Launch Quantum XR &rarr;</a>
+        </div>
+      </article>
+
+      <article class="card amber">
+        <div class="card-icon">🐈</div>
+        <div class="card-tag">Superposition &amp; Measurement</div>
+        <h2>Schrödinger's Cat</h2>
+        <p>
+          Step into the classic quantum thought experiment: seal the chamber, trigger radioactive
+          decay, peek at superposition, and observe to collapse the state.
+        </p>
+        <div class="actions">
+          <a class="btn" href="./schrodinger/">Launch Schrödinger &rarr;</a>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      Tip: WebXR requires <code>HTTPS</code> in production (automatically provided by Vercel, Netlify, Cloudflare Pages, or GitHub Pages).
+    </footer>
+  </div>
+</body>
+</html>
